@@ -8,7 +8,7 @@ menus e letras em alta definição, com os textos em português do Brasil.
 
 ![Antes e depois](imagens/antes-e-depois.gif)
 
-**[▶ Ver o vídeo da gameplay: Super Nintendo x HD (40 segundos, Full HD, 60 quadros)](video/gameplay.mp4)**
+**[⬇ Baixar o vídeo da gameplay: Super Nintendo x HD (40 segundos, Full HD, 60 quadros)](https://github.com/Wellingtonsp34/ISS-Deluxe-HD/raw/refs/heads/main/video/gameplay.mp4)**
 
 ## Antes e depois
 
