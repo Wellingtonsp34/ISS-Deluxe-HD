@@ -1,0 +1,5 @@
+﻿O código deste repositório é aberto (licença MIT, arquivo LICENSE): pode usar, mantendo os créditos ao Wellington.
+O motor que roda o jogo original é o Snes9x (núcleo libretro), feito pela equipe do Snes9x.
+É gratuito e só pode ser usado sem fins comerciais: https://github.com/snes9xgit/snes9x
+Os instrumentos das músicas novas vêm do MuseScore General SoundFont (licença MIT), de S. Christian Collins e colaboradores.
+O jogo original (ROM) não acompanha este programa.

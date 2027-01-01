@@ -1,0 +1,29 @@
+// elenco.h: nomes e numeros de 1994 das 36 selecoes. Troca so na memoria: o arquivo do jogo original nunca muda.
+#pragma once
+#include <string>
+#include <vector>
+#include <cstring>
+#include <algorithm>
+struct Elenco {
+    enum { TAB = 0x3818E, RAM = 0xD478, NT = 36, NV_ = 20 };
+    unsigned char novo[NT * NV_][8] = {}, velho[NT * NV_][8] = {}; int num[NT * NV_] = {}, orig[NT][11] = {}; std::string curto[NT * NV_], longo[NT * NV_], antes[NT * NV_]; bool tem = false; int tim[2] = { -1, -1 }; unsigned char ult[320] = {}; bool viu = false; int trocou = 0;
+    static unsigned char letra(char c) { return c >= 'A' && c <= 'Z' ? 0x68 + c - 'A' : c >= 'a' && c <= 'z' ? 0x82 + c - 'a' : c == '.' ? 0x54 : c == '\'' ? 0x5A : 0; }
+    static void cod(const std::string& s, unsigned char* o) { memset(o, 0, 8); int n = std::min<int>(8, (int)s.size()), e = (8 - n) / 2; for (int i = 0; i < n; i++) o[e + i] = letra(s[i]); }
+    static std::string deco(const unsigned char* o) { std::string s; for (int i = 0; i < 8; i++) { int c = o[i]; s += c >= 0x68 && c < 0x82 ? (char)('A' + c - 0x68) : c >= 0x82 && c < 0x9C ? (char)('a' + c - 0x82) : c == 0x54 ? '.' : c == 0x5A ? '\'' : ' '; } size_t a = s.find_first_not_of(' '), b = s.find_last_not_of(' '); return a == std::string::npos ? "" : s.substr(a, b - a + 1); }
+    static bool canhoto(const std::string& s) { for (const char* q : { "Signori", "Brehme", "Hagi", "Stoichko", "Suker", "Giggs", "Branco", "Zinho", "Leonardo", "Redondo", "Maradona" }) if (s == q) return true; return false; } // quem batia de esquerda em 1994: na falta vem pelo outro lado da bola
+    static std::string chave(const std::string& s) { std::string o; for (char c : s) { if (c == '.' || c == '\'') c = ' '; if (c == ' ' && (o.empty() || o.back() == ' ')) continue; o += c; } while (!o.empty() && o.back() == ' ') o.pop_back(); return o; } // do jeito que o painel le: ponto e apostrofo viram espaco
+    bool abre(const std::vector<unsigned char>& txt, std::vector<unsigned char>& rom) {
+        if (txt.empty() || (int)rom.size() < TAB + NT * NV_ * 8) return false; unsigned char c_[8]; cod("Taffarel", c_); static const unsigned char SIL[4] = { 0x7A, 0x8A, 0x8D, 0x97 }; if (memcmp(&rom[TAB + 30 * 160 + 3], SIL, 4)) return false; // "Silva" no lugar certo: e mesmo a tabela
+        for (int i = 0; i < NT * NV_; i++) memcpy(velho[i], &rom[TAB + i * 8], 8), memcpy(novo[i], velho[i], 8), num[i] = i % NV_ + 1;
+        std::string s(txt.begin(), txt.end()); size_t p = 0; int n = 0; while (p < s.size()) { size_t q = s.find('\n', p); if (q == std::string::npos) q = s.size(); std::string l = s.substr(p, q - p); p = q + 1; if (!l.empty() && l.back() == '\r') l.pop_back(); std::vector<std::string> c; size_t a = 0; for (;;) { size_t b = l.find(';', a); c.push_back(l.substr(a, b == std::string::npos ? b : b - a)); if (b == std::string::npos) break; a = b + 1; } if (c.size() == 3 && c[0] == "T") { int t = atoi(c[1].c_str()); if (t < 0 || t >= NT) continue; const char* z = c[2].c_str(); for (int k = 0; k < 11; k++) { orig[t][k] = atoi(z); while (*z && *z != ',') z++; if (*z) z++; } continue; } if (c.size() < 5) continue; int t = atoi(c[0].c_str()), k = atoi(c[1].c_str()); if (t < 0 || t >= NT || k < 0 || k >= NV_) continue; int i = t * NV_ + k; num[i] = atoi(c[2].c_str()); if (!c[3].empty()) cod(c[3], novo[i]); longo[i] = c[4]; n++; }
+        if (n < NT * NV_) return false; for (int i = 0; i < NT * NV_; i++) curto[i] = chave(deco(novo[i])), antes[i] = chave(deco(velho[i])), memcpy(&rom[TAB + i * 8], novo[i], 8); return tem = true;
+    }
+    // descobre as duas selecoes pelos 20 nomes de cada lado; partida salva com os nomes antigos passa para os de 1994
+    void passo(unsigned char* ram) { if (!tem || !ram) return; unsigned char* m = ram + RAM; if (viu && !memcmp(m, ult, 320)) return; viu = true; for (int l = 0; l < 2; l++) { int mt = -1, mq = 5, mv = 0; for (int t = 0; t < NT; t++) { int q = 0, v = 0; for (int k = 0; k < NV_; k++) { const unsigned char* a = m + 160 * l + 8 * k; if (!memcmp(a, novo[t * NV_ + k], 8)) q++; else if (!memcmp(a, velho[t * NV_ + k], 8)) q++, v++; } if (q > mq) mq = q, mt = t, mv = v; } tim[l] = mt; if (mt >= 0 && mv) { memcpy(m + 160 * l, novo[mt * NV_], 160); trocou++; } } memcpy(ult, m, 320); }
+    int vaga(int l, int n) const { if (l < 0 || l > 1 || tim[l] < 0 || n < 1 || n > NV_) return -1; if (n > 11) return n - 1; for (int k = 0; k < 11; k++) if (orig[tim[l]][k] == n) return k; return -1; } // numero que o jogo original usa -> vaga na lista
+    int numero(int l, int n) const { int k = vaga(l, n); return k < 0 ? n : num[tim[l] * NV_ + k]; }
+    // nome lido no painel (e o numero que esta embaixo) -> jogador
+    int lado(const std::string& c) const { int o = -1; for (int l = 0; l < 2; l++) if (tim[l] >= 0) for (int k = 0; k < NV_; k++) if (curto[tim[l] * NV_ + k] == c) o = o < 0 || o == l ? l : 2; if (o < 0) for (int l = 0; l < 2; l++) if (tim[l] >= 0) for (int k = 0; k < NV_; k++) if (antes[tim[l] * NV_ + k] == c) o = o < 0 || o == l ? l : 2; return o; } // de que lado e este nome (2 = dos dois)
+    int acha(const std::string& c, int n) const { int so = -1, qt = 0; for (int l = 0; l < 2; l++) { if (tim[l] < 0) continue; int k = vaga(l, n); if (k >= 0 && curto[tim[l] * NV_ + k] == c) return tim[l] * NV_ + k; for (k = 0; k < NV_; k++) if (curto[tim[l] * NV_ + k] == c) so = tim[l] * NV_ + k, qt++; } if (qt) return qt == 1 ? so : -1; for (int l = 0; l < 2; l++) { if (tim[l] < 0) continue; int k = vaga(l, n); if (k >= 0 && antes[tim[l] * NV_ + k] == c) return tim[l] * NV_ + k; for (k = 0; k < NV_; k++) if (antes[tim[l] * NV_ + k] == c) so = tim[l] * NV_ + k, qt++; } return qt == 1 ? so : -1; } // o painel de uma partida salva antes da troca ainda traz o nome antigo
+};
+inline Elenco& elenco() { static Elenco e; return e; }

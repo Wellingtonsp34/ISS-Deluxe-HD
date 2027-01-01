@@ -1,0 +1,28 @@
+// poses.h : abre os desenhos HD das poses e pinta com as cores que o jogo esta usando (serve para as 36 selecoes, uniforme 1 e 2)
+#pragma once
+#include <windows.h>
+#include <compressapi.h>
+#include <map>
+#include <vector>
+#include <string.h>
+#include <math.h>
+struct Cor3 { float c[3]; }; static inline Cor3 mixC(Cor3 a, Cor3 b, float t) { for (int z = 0; z < 3; z++) a.c[z] += (b.c[z] - a.c[z]) * t; return a; } static inline Cor3 vezesC(Cor3 a, float f) { for (float& v : a.c) v *= f; return a; }
+struct PoseHD { int w = 0, h = 0; float ox = 0, oy = 0, S = 0; std::vector<unsigned char> rgba, camisa; };
+struct Poses {
+    struct Ind { short n, w, h, ox, oy, z; float S; unsigned pos, tam, ab; }; std::vector<unsigned char> b; std::map<int, Ind> i;
+    static Cor3 snes(unsigned short v) { auto e = [](int x) { return (float)(x << 3 | x >> 2); }; return { { e(v & 31), e(v >> 5 & 31), e(v >> 10 & 31) } }; }
+    static Cor3 natural(Cor3 c) { static const float RP[8][3] = { { 12, 6, 4 }, { 48, 26, 17 }, { 92, 54, 36 }, { 141, 90, 62 }, { 190, 135, 102 }, { 226, 180, 148 }, { 246, 218, 194 }, { 255, 244, 232 } }; auto L = [](const float* p) { return .3f * p[0] + .59f * p[1] + .11f * p[2]; }; float l = L(c.c); int k = 0; while (k < 6 && L(RP[k + 1]) < l) k++; float t = std::max(0.f, std::min(1.f, (l - L(RP[k])) / (L(RP[k + 1]) - L(RP[k])))); for (int z = 0; z < 3; z++) { float r = RP[k][z] + (RP[k + 1][z] - RP[k][z]) * t; c.c[z] = floorf(c.c[z] + (r - c.c[z]) * .68f + .5f); } return c; }
+    // as 26 cores da receita, a partir das 16 cores da paleta do time (mesma lista do pele4.py); devolve se o cabelo e claro
+    static bool lista(const unsigned short* cg, Cor3* L) { Cor3 P[16]; for (int k = 0; k < 16; k++) P[k] = snes(cg[k]); for (int k = 2; k < 7; k++) P[k] = natural(P[k]); if (P[1].c[0] > 150 && P[1].c[2] < 60) P[1] = mixC(P[1], { { 206, 160, 80 } }, .45f); bool cl = std::max(P[1].c[0], std::max(P[1].c[1], P[1].c[2])) > 150; const Cor3 br{ { 255, 255, 255 } }; int n = 0; auto p = [&](Cor3 c) { L[n++] = c; };
+        p(mixC(P[1], { { 70, 38, 14 } }, .42f)); p(P[1]); p(cl ? mixC(P[1], { { 255, 246, 214 } }, .45f) : mixC(P[1], { { 214, 176, 132 } }, .3f)); p(vezesC(P[2], .22f)); for (int k = 2; k < 7; k++) p(P[k]); p(mixC(P[6], br, .6f)); p(vezesC(P[7], .42f)); p(P[7]); p(mixC(P[7], P[8], .6f)); p(mixC(P[8], P[9], .05f)); p(mixC(P[8], P[9], .55f)); p(mixC(P[8], P[9], .94f)); p(P[10]); p(P[11]); p(P[12]); p(vezesC(P[13], .45f)); p(mixC(vezesC(P[13], .8f), P[13], .6f)); p(mixC(P[13], P[14], .55f)); p(P[14]); p(mixC(P[14], br, .22f)); p(P[13]); p(P[14]); return cl; }
+    bool abre(std::vector<unsigned char>&& d) { b = std::move(d); if (b.size() < 12 || memcmp(b.data(), "ISSP", 4)) return false; int n = *(int*)&b[8]; for (int k = 0; k < n; k++) { Ind q; memcpy(&q, &b[12 + k * 28], 28); i[q.n + q.z * 10000] = q; } return true; }
+    // lista de cores do goleiro (exporta_gk.py); devolve se a camisa e o vermelho puro do desenho
+    static bool listaG(const unsigned short* cg, Cor3* L) { Cor3 P[16]; for (int k = 0; k < 16; k++) P[k] = snes(cg[k]); const Cor3 br{ { 255, 255, 255 } }; float* a = P[1].c; if (a[0] > 120 && a[2] < 40 && a[1] > a[0] * .75f) P[1] = mixC(P[1], { { 206, 160, 80 } }, .5f); Cor3 p2 = natural(P[2]), p3 = natural(P[3]), p4 = natural(P[4]); Cor3 l[14] = { vezesC(P[1], .35f), P[1], vezesC(P[6], .42f), P[6], P[7], P[8], mixC(P[8], P[9], .75f), mixC(P[9], br, .22f), vezesC(p2, .3f), vezesC(p2, .62f), mixC(p2, p3, .35f), mixC(p3, p4, .35f), p4, mixC(p4, br, .5f) }; for (int k = 0; k < 26; k++) L[k] = k < 14 ? l[k] : Cor3{}; return P[9].c[0] > 235 && P[9].c[1] < 40 && P[9].c[2] < 40; }
+    bool pinta(int n, const unsigned short* cg, PoseHD& o, int tipo = 1) const { // tipo 0 cor fixa, 1 jogador, 2 goleiro
+        auto f = i.find(n); if (f == i.end()) return false; const Ind& q = f->second; std::vector<unsigned char> a(q.ab); DECOMPRESSOR_HANDLE h; SIZE_T t = 0; if (!CreateDecompressor(COMPRESS_ALGORITHM_XPRESS_HUFF, nullptr, &h)) return false; bool ok = Decompress(h, (PVOID)&b[q.pos], q.tam, a.data(), a.size(), &t) && t == q.ab; CloseDecompressor(h); if (!ok) return false;
+        int N = q.w * q.h; o.w = q.w; o.h = q.h; o.ox = q.ox; o.oy = q.oy; o.S = q.S; o.rgba.resize(N * 4); const unsigned char* p = a.data(); o.camisa.assign(p + 7 * N, p + 8 * N); Cor3 L[26]; bool cl = tipo == 1 ? lista(cg, L) : tipo == 2 ? listaG(cg, L) : false; std::vector<float> v(N * 3); std::vector<unsigned char> fixo(N);
+        auto soma = [&](int k, int u, float w) { float z = u / 2600.f; int j = std::min((int)z, 24); z -= j; for (int c = 0; c < 3; c++) v[k * 3 + c] += w * (L[j].c[c] + (L[j + 1].c[c] - L[j].c[c]) * z); }; auto base = [&](int k, int r, int g, int B) { v[k * 3] = r * 1.5f - 130; v[k * 3 + 1] = g * 1.5f - 130; v[k * 3 + 2] = B * 1.5f - 130; };
+        for (int k = 0; k < N; k++) if (p[k]) { base(k, p[N + k], p[2 * N + k], p[3 * N + k]); if (p[6 * N + k]) soma(k, p[4 * N + k] | p[5 * N + k] << 8, p[6 * N + k] / 200.f); }
+        const unsigned char* r = p + 8 * N; int m; memcpy(&m, r, 4); r += 4; for (int k = 0; k < m; k++) { int j; unsigned short u; memcpy(&j, r + k * 4, 4); memcpy(&u, r + m * 4 + k * 2, 2); soma(j, u, r[m * 6 + k] / 200.f); } r += m * 7; memcpy(&m, r, 4); r += 4;
+        if (cl) for (int k = 0; k < m; k++) { int j; unsigned short u; memcpy(&j, r + k * 4, 4); memcpy(&u, r + m * 7 + k * 2, 2); base(j, r[m * 4 + k], r[m * 5 + k], r[m * 6 + k]); if (r[m * 9 + k]) soma(j, u, r[m * 9 + k] / 200.f); }
+        for (int k = 0; k < N; k++) { for (int c = 0; c < 3; c++) o.rgba[k * 4 + c] = (unsigned char)std::max(0.f, std::min(255.f, v[k * 3 + c] + .5f)); o.rgba[k * 4 + 3] = p[k]; } return true; } };
