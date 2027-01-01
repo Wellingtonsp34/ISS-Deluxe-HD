@@ -6,6 +6,8 @@ O jogo original continua rodando por baixo: mesma velocidade, mesmas jogadas, me
 campeonatos e mesma dificuldade. O que muda é o que você vê: campo, jogadores, estádios,
 menus e letras em alta definição, com os textos em português do Brasil.
 
+**[Baixar o pacote para PC (sem ROM)](https://github.com/Wellingtonsp34/ISS-Deluxe-HD/releases/tag/pc-1)**
+
 ![Antes e depois](imagens/antes-e-depois.gif)
 
 **[⬇ Baixar o vídeo da gameplay: Super Nintendo x HD (40 segundos, Full HD, 60 quadros)](https://github.com/Wellingtonsp34/ISS-Deluxe-HD/raw/refs/heads/main/video/gameplay.mp4)**
@@ -40,7 +42,7 @@ filtros) liga o modo **Melhorado** na tela de opções, com F1.
 Precisa de Windows 10 ou 11 de 64 bits e do **seu próprio jogo original**. A ROM não está
 aqui e não será enviada a ninguém. Por favor, não peça.
 
-1. Instale o jogo. Quando houver instalador publicado, ele aparece em **Releases**.
+1. Baixe o pacote para PC em [Releases](https://github.com/Wellingtonsp34/ISS-Deluxe-HD/releases/tag/pc-1) e extraia o ZIP.
 2. Coloque na pasta do jogo o arquivo `International Superstar Soccer Deluxe (USA).sfc`.
 3. Abra `ISS Deluxe HD.exe`.
 
@@ -83,8 +85,7 @@ O arquivo da ROM nunca é alterado.
 2. Crie a variável de ambiente `LLVM_MINGW` com o caminho dessa pasta.
 3. Dê dois cliques em `compilar.bat`. Os programas saem na pasta `saida`.
 
-Este repositório tem só o código. As pastas `dados` (imagens e sons) e `motor`
-(`snes9x_libretro.dll`) não estão aqui, e o jogo precisa delas para abrir.
+O código-fonte está neste repositório. O pacote para PC em Releases inclui as pastas `dados` e `motor`, necessárias para abrir o jogo.
 
 ## Licença: use à vontade e dê os créditos
 
